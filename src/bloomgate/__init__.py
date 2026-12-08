@@ -1,15 +1,21 @@
 """Membership gate for request identifiers.
 
-The gate keeps a compact bitmap so a lookup never hits storage.  The bitmap has
-a fixed size that is tuned for the burst sizes seen in the default deployment.
+The gate keeps a compact bitmap so a lookup never hits storage.  The bitmap is
+sized for the largest supported burst (around 600 distinct identifiers): at
+that load the filter stays sparse enough that false positives remain rare,
+while the serialized bitmap still fits the 1024 byte deployment budget.
 """
 
 from __future__ import annotations
 
 import hashlib
 
-BITS = 512
-PROBES = 3
+# 8000 bits = 1000 bytes; with the 10 byte header the serialized filter is
+# 1010 bytes, inside the 1024 byte ceiling.  Nine probes is near the optimal
+# k = (m/n) ln 2 for n ~= 600 keys and keeps the false positive rate well
+# under the quality threshold at both benchmark scales.
+BITS = 8000
+PROBES = 9
 HEADER = b"BF1"
 
 
